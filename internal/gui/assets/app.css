@@ -5976,6 +5976,18 @@ body .row.agent .ag-prefs .row.pref .who { display: block; }
 .server-pin .hint.err { color: var(--red); overflow-wrap: anywhere; }
 .server-pin .pin-acts { display: flex; flex-wrap: wrap; gap: 12px; }
 .server-pin .pin-peek.busy { pointer-events: none; opacity: .6; }
+/* a Remote magpie's other addresses (other-addresses) and a host's connect
+   addresses (resolve-rules) (#8966): two textareas with the words class
+   that no rule named, so each drew at the browser's 20-column default in
+   its own monospace: 178px wide in a 462px field, half the height of the
+   rows around them, no focus ring. They take the field's width and
+   padding, the code font the JSON boxes have, and the ring the editor's
+   inputs light on focus. Named one by one: proxy-key shares the class,
+   with a size of its own */
+.editor textarea.other-addresses, .editor textarea.resolve-rules { width: 100%; box-sizing: border-box; min-height: 44px; padding: 6px 9px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: var(--fg); outline: none; font-family: var(--code-font, var(--code)); font-size: 12px; line-height: 1.5; resize: vertical; tab-size: 2; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; transition: border-color .12s, box-shadow .12s; }
+:where(html[data-fonts]) :is(.editor textarea.other-addresses, .editor textarea.resolve-rules) { font-style: var(--code-style, inherit); font-weight: var(--code-weight, inherit); font-stretch: var(--code-stretch, 100%); }
+:is(.editor textarea.other-addresses, .editor textarea.resolve-rules):focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+:is(.editor textarea.other-addresses, .editor textarea.resolve-rules)::placeholder { color: var(--faint); }
 /* WebKitGTK draws without accelerated compositing (webkit_linux.go), so a
    backdrop blur is redone by the CPU for its whole box on every frame: a
    full-window modal took 25ms a frame where the same page took 16ms with none

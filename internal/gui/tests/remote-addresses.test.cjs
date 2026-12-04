@@ -61,6 +61,19 @@ const rowOf = (ed) => ed.evaluate((e) => {
   return { value: box.value, label: box.parentElement.previousElementSibling?.textContent || "", hint: box.nextElementSibling?.textContent || "", advanced: !!box.closest("details.advanced") };
 });
 
+// a words box as drawn: its width against the field's column, and the code
+// font, padding, height and focus ring the editor's other boxes have (#8966)
+const fitOf = (ed, sel) => ed.evaluate((e, sel) => {
+  const box = e.querySelector(sel);
+  if (!box) return null;
+  const cs = getComputedStyle(box), r = box.getBoundingClientRect();
+  return {
+    w: Math.round(r.width * 10) / 10, field: Math.round(box.parentElement.getBoundingClientRect().width * 10) / 10,
+    h: Math.round(r.height), font: cs.fontFamily.split(",")[0].trim(), size: cs.fontSize, padding: cs.padding,
+    scrollW: box.scrollWidth, clientW: box.clientWidth,
+  };
+}, sel);
+
 const openAdvanced = async (ed) => {
   const adv = ed.locator("details.advanced");
   if (!(await adv.evaluate((d) => d.open))) await adv.locator("summary").click();
@@ -93,6 +106,21 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.equal(row.label, w.label);
         assert.match(row.hint, w.hint);
         assert.equal(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth), true, "no sideways scroll");
+        // the two words boxes (#8966): each takes its field's column at the
+        // editor's code font, not the browser's 20-column default
+        for (const sel of ["textarea.other-addresses", "textarea.resolve-rules"]) {
+          const fit = await fitOf(ed, sel);
+          assert.ok(fit, sel + " drawn");
+          assert.ok(Math.abs(fit.w - fit.field) <= 1, `${sel} takes the field's width: ${fit.w} of ${fit.field}`);
+          assert.equal(fit.size, "12px", sel + " at the editor's size");
+          assert.match(fit.font, /mono/i, sel + " in the code font");
+          assert.equal(fit.padding, "6px 9px", sel + " with the editor's padding");
+          assert.ok(fit.h >= 44, `${sel} tall enough for its two lines: ${fit.h}`);
+          assert.ok(fit.scrollW <= fit.clientW, `${sel} wraps rather than scrolls: ${fit.scrollW} in ${fit.clientW}`);
+        }
+        await ed.locator("textarea.other-addresses").focus();
+        assert.notEqual(await page.evaluate(() => getComputedStyle(document.querySelector(".editor textarea.other-addresses")).boxShadow), "none", "the focus ring");
+        await ed.locator("textarea.other-addresses").blur();
         await ed.locator("textarea.other-addresses").fill("http://100.101.2.3:3425\n10.144.0.2:3425\n");
         await Promise.all([page.waitForResponse((r) => r.url().endsWith("/api/provider/save")), ed.locator(".bar button.primary").first().click()]);
         assert.equal(saves.length, 1);
